@@ -1,0 +1,115 @@
+server:
+  port: 80
+spring:
+  config:
+    import: file:./secret.config.yml
+  security:
+    secretKey: 白毛浮綠水，紅掌撥清波。
+  datasource:
+    url: jdbc:h2:mem:test.db
+    username: sa
+  sql.init:
+    mode: always
+    schema-locations: "classpath:/db/${hi.onetest.database.type}/schema.sql"
+    data-locations: "classpath:/db/${hi.onetest.database.type}/data.sql"
+    encoding: UTF-8
+  h2:
+    console:
+      enabled: true
+      path: /h2console
+  jms.cache.enabled: false
+logging:
+  root: ERROR
+  pattern:
+    console: "%logger{36} - %msg%n"
+  level:
+    org.springframework:
+      security: WARN
+    com.ibm.mq.spring.boot: INFO
+    hi.onetest: INFO
+hi.onetest:
+  database:
+    type: H2
+    schema: PUBLIC
+    # tablePrefix: AC
+    maxRow: 1000 # default 5000
+  mq:
+    qm:
+      default:
+        queueManager: QM1
+        channel: DEV.APP.SVRCONN
+        connName: localhost(11414)
+        user: app
+      qm1:
+        queueManager: QM1
+        channel: DEV.APP.SVRCONN
+        connName: localhost(11414)
+        user: app
+    participants:
+      GOV:
+        config:
+          qm: qm1
+          subscribe: true
+          selector: APP_USRID='tester' and APP_PT_COD='GOV'
+          msgFilterKey: APP_USRID
+          msgFilterValue: tester
+        inward:
+          HLTHCK: DEV.QUEUE.1
+          TSKREQ: DEV.QUEUE.2
+          MISCMD: DEV.QUEUE.3
+          FSD___: DEV.QUEUE.3
+        outward:
+          REQ.H: DEV.QUEUE.1
+          REQ.M: DEV.QUEUE.2
+          ACK.H: DEV.QUEUE.3
+          ACK.M: DEV.QUEUE.3
+      AWS:
+        config:
+          qm: qm1
+          subscribe: false
+          selector: APP_USRID='tester' and APP_PT_COD='AWS'
+          msgFilterKey: APP_USRID
+          msgFilterValue: tester
+        inward:
+          HLTHCK: DEV.QUEUE.1
+          TSKREQ: DEV.QUEUE.2
+          MISCMD: DEV.QUEUE.3
+      TSL:
+        config:
+          subscribe: true
+          selector: APP_USRID='tester' and APP_PT_COD='TSL'
+          msgFilterKey: APP_USRID
+          msgFilterValue: tester
+        outward:
+          HLTHCK: DEV.QUEUE.1
+          TSKREQ: DEV.QUEUE.2
+          MISCMD: DEV.QUEUE.3
+#  helpers:
+#     csv-writer:
+#       mode: Excel
+#       utf8bom: false
+---
+hi.onetest:
+  database:
+    type: DB2
+    schema: public
+    tablePrefix: TA_
+spring:
+  profiles: db2
+  datasource:
+    url: jdbc:db2:localhost:50000/FasterDB:securityMechanism=13
+    username: db2inst
+    password: secret
+    driver-class: com.ibm.db2.jcc.DB2Driver
+    hikari.connection-test-query: "SELECT 1 FROM SYSIBM.SYSDUMMY1"
+logging:
+  level.root: info
+  file.path: /tmp/log/
+  pattern:
+    file: '%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - [%method,%line] - %msg%n'
+    console: '%white(%d{yyyy-MM-dd HH:mm:ss.SSS}) %cyan([%thread]) %yellow(%-5level) %magenta(%-50.50class) %green(%logger{20}) - %white([%method,%line]) - %yellow(%msg%n)'
+  logback:
+    rollingpolicy:
+      max-history: 7
+      max-file-size: 50MB
+      total-size-cap: 3GB
